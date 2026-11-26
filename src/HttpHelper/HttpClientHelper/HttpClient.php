@@ -149,6 +149,8 @@ class HttpClient
             return $sResponseBody;
         }
 
+        Logger::debug('Converting non-utf8 encoding of the response', $logContext);
+
         if (\preg_match('/;\s*charset\s*=\s*"?([^";,\s]+)/i', $sContentType, $aMatches) === 1) {
             try {
                 return \mb_convert_encoding($sResponseBody, 'UTF-8', $aMatches[1]);

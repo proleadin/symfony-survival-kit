@@ -108,7 +108,7 @@ class HttpClient
                 "$sAction : succeed requesting $sMethod $sEffectiveUri - {$response->getStatusCode()}",
                 $logContext,
                 \array_merge($aLogData, [
-                    'response' => $this->formatResponseBodyForLog($sResponseBody, $response->getHeaderLine('Content-Type'), $logContext),
+                    'response' => $this->formatResponseBodyForLog($sResponseBody, $logContext),
                     'requestOptions' => $this->cleanRequestOptions($aReqOptions)
                 ])
             );
@@ -143,28 +143,16 @@ class HttpClient
      * some responses can have unsupported encoding
      * need to fix the response encoding in order to have logs properly added
      */
-    private function formatResponseBodyForLog(string $sResponseBody, string $sContentType, LogContext $logContext): string
+    private function formatResponseBodyForLog(string $sResponseBody, LogContext $logContext): string
     {
-        if (!\function_exists('mb_convert_encoding') || \preg_match('//u', $sResponseBody) === 1) {
+        if (!\function_exists('mb_convert_encoding')
+            || !\function_exists('mb_check_encoding')
+            || \mb_check_encoding($sResponseBody, 'UTF-8')
+        ) {
             return $sResponseBody;
         }
 
-        Logger::debug('Converting non-utf8 encoding of the response', $logContext);
-
-        if (\preg_match('/;\s*charset\s*=\s*"?([^";,\s]+)/i', $sContentType, $aMatches) === 1) {
-            try {
-                return \mb_convert_encoding($sResponseBody, 'UTF-8', $aMatches[1]);
-            } catch (\ValueError $e) {
-                Logger::exception(
-                    'Response declares an unsupported charset. Using ISO-8859-1 for logging.',
-                    $logContext,
-                    $e,
-                    ['charset' => $aMatches[1]]
-                );
-            }
-        } else {
-            Logger::notice('Response Content-Type has no charset. Using ISO-8859-1 for logging.', $logContext);
-        }
+        Logger::debug('Response body is invalid UTF-8. Using ISO-8859-1 for logging.', $logContext);
 
         return \mb_convert_encoding($sResponseBody, 'UTF-8', 'ISO-8859-1');
     }

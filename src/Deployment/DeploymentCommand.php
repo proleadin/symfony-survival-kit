@@ -34,7 +34,7 @@ class DeploymentCommand
         $sGitRemote = $this->parameterBag->get('survival_kit.deployment.git_remote');
         $sGitBaseBranch = $this->parameterBag->get('survival_kit.deployment.git_base_branch');
 
-        $process = Process::fromShellCommandline("git pull $sGitRemote $sGitBaseBranch", "/");
+        $process = Process::fromShellCommandline("git pull $sGitRemote $sGitBaseBranch");
         $this->execute($process, "Git pull $sGitRemote $sGitBaseBranch");
     }
 
